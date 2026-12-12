@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giáng Sinh An Lành - Merry Christmas</title>
+    <!-- Thư viện tạo mã QR chuẩn có thể quét trực tiếp bằng điện thoại -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body,
+        html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #020813;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .greeting {
+            position: absolute;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .greeting h1 {
+            font-size: clamp(1.7rem, 4vw, 3rem);
+            color: #fff8dc;
+            text-shadow: 0 0 12px rgba(255, 215, 0, 0.8), 0 0 28px rgba(72, 209, 204, 0.6);
+            letter-spacing: 3px;
+            font-weight: 700;
+        }
+
+        .greeting p {
+            color: #b8e2f8;
+            font-size: clamp(0.88rem, 1.5vw, 1.05rem);
+            margin-top: 6px;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.25s ease;
+        }
+
+        button:hover {
+            background: rgba(255, 215, 0, 0.28);
+            border-color: #ffd700;
+            transform: translateY(-2px);
+        }
+
+        /* Hộp thoại hiển thị mã QR thật để quét */
+        .qr-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 8, 20, 0.72);
+            backdrop-filter: blur(6px);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .qr-modal.active {
+            display: flex;
+        }
+
+        .qr-card {
+            background: linear-gradient(180deg, #fffdf7 0%, #f7ebd2 100%);
+            border: 4px solid #b11226;
+            border-radius: 20px;
+            padding: 24px 22px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+            color: #3b2414;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+
+        .qr-card h2 {
+            color: #b11226;
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .qr-card p {
+            font-size: 13.5px;
+            line-height: 1.45;
+            margin-bottom: 14px;
+            color: #5c3a21;
+        }
+
+        #qrcodeBox {
+            background: #ffffff;
+            padding: 14px;
+            border-radius: 14px;
+            border: 2px dashed #d4a017;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .qr-url-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d4a017;
+            border-radius: 8px;
+            font-size: 12.5px;
+            margin-bottom: 10px;
+            color: #1e293b;
+            background: #fff;
+            user-select: text;
+        }
+
+        .qr-hint {
+            font-size: 12px;
+            color: #991b1b;
+            background: rgba(254, 226, 226, 0.7);
+            padding: 7px 10px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .qr-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .qr-actions button {
+            background: #b11226;
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .qr-actions button.secondary {
+            background: #475569;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="greeting">
+        <h1>MERRY CHRISTMAS</h1>
+        <p>Chúc bạn một mùa Giáng Sinh ấm áp &amp; an lành ✨</p>
+    </div>
+
+    <div class="controls">
+        <button id="qrBtn">📱 Mã QR chia sẻ</button>
+        <button id="replayBtn">🔄 Xem lại từ đầu</button>
+        <button id="musicBtn">🎵 Bật nhạc Noel</button>
+    </div>
+
+    <!-- Khung hiển thị mã QR quét trực tiếp -->
+    <div class="qr-modal" id="qrModal">
+        <div class="qr-card">
+            <h2>🎄 Quét Mã Mở Thiệp Noel 🎄</h2>
+            <p>Dùng camera điện thoại hoặc Zalo quét mã bên dưới để mở trực tiếp chương trình Giáng Sinh:</p>
+            <div id="qrcodeBox"></div>
+            <div class="qr-hint" id="localFileHint">
+                ⚠️ Bạn đang mở file từ ổ cứng máy tính (<code>file://</code>). Hãy đưa trang web lên GitHub Pages /
+                Vercel hoặc dán link web công khai vào ô dưới để điện thoại khác quét mở được nhé!
+            </div>
+            <input type="text" id="qrUrlInput" class="qr-url-input"
+                placeholder="Nhập hoặc chỉnh sửa đường link trang web..." />
+            <div class="qr-actions">
+                <button id="downloadQrBtn">⬇️ Tải ảnh QR</button>
+                <button id="closeQrBtn" class="secondary">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="scene"></canvas>
+
+    <script>
+        const canvas = document.getElementById('scene');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // ==========================================
+        // 0. HỆ THỐNG TẠO MÃ QR THẬT TRONG TRANG WEB
+        // ==========================================
+        const qrModal = document.getElementById('qrModal');
+        const qrBtn = document.getElementById('qrBtn');
+        const closeQrBtn = document.getElementById('closeQrBtn');
+        const downloadQrBtn = document.getElementById('downloadQrBtn');
+        const qrUrlInput = document.getElementById('qrUrlInput');
+        const qrcodeBox = document.getElementById('qrcodeBox');
+        const localFileHint = document.getElementById('localFileHint');
+
+        let qrInstance = null;
+
+        function renderQRCode(urlText) {
+            qrcodeBox.innerHTML = '';
+            const validUrl = urlText.trim() || window.location.href;
+            qrInstance = new QRCode(qrcodeBox, {
+                text: validUrl,
+                width: 190,
+                height: 190,
+                colorDark: '#1e1b4b',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        qrBtn.addEventListener('click', () => {
+            const currentUrl = window.location.href;
+            qrUrlInput.value = currentUrl;
+            if (currentUrl.startsWith('file://')) {
+                localFileHint.style.display = 'block';
+            } else {
+                localFileHint.style.display = 'none';
+            }
+            renderQRCode(currentUrl);
+            qrModal.classList.add('active');
+        });
+
+        qrUrlInput.addEventListener('input', (e) => {
+            renderQRCode(e.target.value);
+        });
+
+        closeQrBtn.addEventListener('click', () => {
+            qrModal.classList.remove('active');
+        });
+
+        qrModal.addEventListener('click', (e) => {
+            if (e.target === qrModal) qrModal.classList.remove('active');
+        });
+
+        downloadQrBtn.addEventListener('click', () => {
+            const qrCanvas = qrcodeBox.querySelector('canvas');
+            const qrImg = qrcodeBox.querySelector('img');
+            const link = document.createElement('a');
+            link.download = 'ma-qr-giang-sinh.png';
+            if (qrCanvas) {
+                link.href = qrCanvas.toDataURL('image/png');
+                link.click();
+            } else if (qrImg && qrImg.src) {
+                link.href = qrImg.src;
+                link.click();
+            }
+        });
+
+        // ==========================================
+        // 1. KHỞI TẠO DỮ LIỆU & BIẾN TRẠNG THÁI
+        // ==========================================
+
+        const stars = Array.from({ length: 180 }, () => ({
+            x: Math.random(),
+            y: Math.random() * 0.72,
+            size: Math.random() * 1.8 + 0.4,
+            twinkleSpeed: Math.random() * 0.04 + 0.01,
+            phase: Math.random() * Math.PI * 2
+        }));
+
+        const snowflakes = Array.from({ length: 240 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 3 + 1,
+            speedY: Math.random() * 1.3 + 0.6,
+            speedX: Math.random() * 0.6 - 0.3,
+            sway: Math.random() * Math.PI * 2
+        }));
+
+        const butterflies = Array.from({ length: 6 }, (_, i) => ({
+            x: width * (0.15 + Math.random() * 0.7),
+            y: height * (0.15 + Math.random() * 0.45),
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.5,
+            wingPhase: Math.random() * Math.PI * 2,
+            size: 10 + Math.random() * 5,
+            color: i % 2 === 0 ? '#e6c3ff' : '#ffe89e'
+        }));
+
+        let sceneStage = 'tree_grow';
+        let stageTimer = 0;
+
+        let treeParticles = [];
+        let growthProgress = 0;
+        let rotationAngle = 0;
+        let transitionAlpha = 0;
+
+        const STREET_LENGTH = 2600;
+        let playerWorldZ = 0;
+        let playerLane = 0;
+        let targetLane = 0;
+        let chestOpenAmt = 0;
+        let letterProgress = 0;
+        let searchIconState = '';
+
+        const christmasShops = [
+            {
+                worldZ: 520,
+                side: -1,
+                name: 'TIỆM BÁNH NOEL',
+                frontColor: '#991b1b',
+                sideColor: '#450a0a',
+                roofFront: '#b91c1c',
+                roofSide: '#7f1d1d',
+                awning1: '#dc2626',
+                awning2: '#ffffff',
+                windowGlow: '#fde68a',
+                displayType: 'cake'
+            },
+            {
+                worldZ: 1050,
+                side: 1,
+                name: 'CỬA HÀNG ĐỒ CHƠI',
+                frontColor: '#166534',
+                sideColor: '#052e16',
+                roofFront: '#15803d',
+                roofSide: '#14532d',
+                awning1: '#16a34a',
+                awning2: '#fef08a',
+                windowGlow: '#fef08a',
+                displayType: 'teddy'
+            },
+            {
+                worldZ: 1620,
+                side: -1,
+                name: 'TIỆM KẸO NGỌT',
+                frontColor: '#3730a3',
+                sideColor: '#1e1b4b',
+                roofFront: '#4338ca',
+                roofSide: '#312e81',
+                awning1: '#e11d48',
+                awning2: '#ffffff',
+                windowGlow: '#fed7aa',
+                displayType: 'candy'
+            },
+            {
+                worldZ: 2180,
+                side: 1,
+                name: 'QUÀ TẶNG GIÁNG SINH',
+                frontColor: '#92400e',
+                sideColor: '#451a03',
+                roofFront: '#b45309',
+                roofSide: '#78350f',
+                awning1: '#d97706',
+                awning2: '#fef3c7',
+                windowGlow: '#fde047',
+                displayType: 'tree'
+            }
+        ];
+
+        function initScene() {
+            treeParticles = [];
+            growthProgress = 0;
+            rotationAngle = 0;
+            transitionAlpha = 0;
+            playerWorldZ = 0;
+            playerLane = 0;
+            targetLane = 0;
+            chestOpenAmt = 0;
+            letterProgress = 0;
+            searchIconState = '';
+            stageTimer = 0;
+            sceneStage = 'tree_grow';
+
+            const dustCount = 2200;
+            const dustColors = ['#ffd700', '#ffbe0b', '#ff9e00', '#fff3b0', '#ff5400'];
+
+            for (let i = 0; i < dustCount; i++) {
+                const h = Math.pow(i / dustCount, 0.88);
+                const maxRadius = (1 - h) * 185;
+                const spiralAngle = h * Math.PI * 36 + (Math.random() - 0.5) * 1.6;
+                const radius = maxRadius * (0.2 + 0.8 * Math.sqrt(Math.random()));
+
+                treeParticles.push({
+                    h,
+                    angle: spiralAngle,
+                    radius,
+                    size: Math.random() * 2.1 + 0.7,
+                    color: dustColors[Math.floor(Math.random() * dustColors.length)],
+                    blinkSpeed: 0.05 + Math.random() * 0.08,
+                    blinkPhase: Math.random() * Math.PI * 2,
+                    isOrnament: false
+                });
+            }
+
+            const ornamentCount = 360;
+            const ornamentColors = ['#ff1e27', '#ff3b30', '#ff7b00', '#ffd000'];
+
+            for (let i = 0; i < ornamentCount; i++) {
+                const h = i / ornamentCount;
+                const maxRadius = (1 - h) * 182;
+                const angle = h * Math.PI * 18 + (Math.random() - 0.5) * 0.45;
+                const radius = maxRadius * (0.65 + Math.random() * 0.35);
+
+                treeParticles.push({
+                    h,
+                    angle,
+                    radius,
+                    size: Math.random() * 2.8 + 2.2,
+                    color: ornamentColors[Math.floor(Math.random() * ornamentColors.length)],
+                    blinkSpeed: 0.04 + Math.random() * 0.06,
+                    blinkPhase: Math.random() * Math.PI * 2,
+                    isOrnament: true
+                });
+            }
+
+            treeParticles.sort((a, b) => a.h - b.h);
+        }
+        initScene();
+
+        const replayBtn = document.getElementById('replayBtn');
+        replayBtn.addEventListener('click', initScene);
+
+        // ==========================================
+        // 2. CẢNH 1: CÂY THÔNG, QUÀ & NGƯỜI TUYẾT
+        // ==========================================
+
+        function drawSkyAndHills(time, horizonRatio = 0.73, drawHills = true) {
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.85);
+            skyGrad.addColorStop(0, '#020612');
+            skyGrad.addColorStop(0.55, '#091d36');
+            skyGrad.addColorStop(1, '#123252');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            stars.forEach(s => {
+                const alpha = 0.3 + 0.7 * Math.abs(Math.sin(time * s.twinkleSpeed + s.phase));
+                ctx.fillStyle = `rgba(255, 255, 240, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(s.x * width, s.y * height * (horizonRatio / 0.73), s.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            if (!drawHills) return;
+
+            const snowHorizon = height * horizonRatio;
+            ctx.fillStyle = '#8aa4b8';
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, snowHorizon);
+            for (let x = 0; x <= width; x += 20) {
+                const y = snowHorizon + Math.sin(x * 0.004) * 24 + Math.cos(x * 0.009) * 10;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+
+            const snowGrad = ctx.createLinearGradient(0, snowHorizon, 0, height);
+            snowGrad.addColorStop(0, '#e6f1fa');
+            snowGrad.addColorStop(1, '#adc5d8');
+            ctx.fillStyle = snowGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, snowHorizon + 28);
+            for (let x = 0; x <= width; x += 20) {
+                const y = snowHorizon + 28 + Math.cos(x * 0.0035 + 1) * 24;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawSingleGift(x, y, w, h, boxColor, lidColor, ribbonColor) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 35, 60, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(x + w / 2, y + 2, w * 0.62, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const bodyGrad = ctx.createLinearGradient(x, y - h, x + w, y);
+            bodyGrad.addColorStop(0, boxColor);
+            bodyGrad.addColorStop(1, lidColor);
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath();
+            ctx.roundRect(x, y - h, w, h, 3);
+            ctx.fill();
+
+            const ribW = Math.max(4, w * 0.18);
+            ctx.fillStyle = ribbonColor;
+            ctx.fillRect(x + w / 2 - ribW / 2, y - h, ribW, h);
+
+            const lidH = Math.max(6, h * 0.24);
+            ctx.fillStyle = lidColor;
+            ctx.beginPath();
+            ctx.roundRect(x - 2, y - h - lidH + 2, w + 4, lidH, 2.5);
+            ctx.fill();
+
+            ctx.fillStyle = ribbonColor;
+            ctx.fillRect(x + w / 2 - ribW / 2, y - h - lidH + 2, ribW, lidH);
+
+            const bowCenterX = x + w / 2;
+            const bowCenterY = y - h - lidH + 2;
+            ctx.strokeStyle = ribbonColor;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.ellipse(bowCenterX - 6, bowCenterY - 3, 6, 3.5, -0.35, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(bowCenterX + 6, bowCenterY - 3, 6, 3.5, 0.35, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = ribbonColor;
+            ctx.beginPath();
+            ctx.arc(bowCenterX, bowCenterY - 1, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawSnowman(time) {
+            const sx = width * 0.74;
+            const sy = height * 0.81;
+            const sway = Math.sin(time * 0.04) * 0.06;
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.rotate(sway);
+
+            ctx.fillStyle = 'rgba(20, 45, 70, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, 38, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = 'rgba(180, 225, 255, 0.6)';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.arc(0, -28, 32, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, -72, 23, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, -106, 17, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#1e293b';
+            [-80, -68, -56].forEach(by => {
+                ctx.beginPath();
+                ctx.arc(0, by, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.beginPath();
+            ctx.arc(-6, -110, 2.2, 0, Math.PI * 2);
+            ctx.arc(6, -110, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff6b00';
+            ctx.beginPath();
+            ctx.moveTo(0, -106);
+            ctx.lineTo(16, -103);
+            ctx.lineTo(0, -101);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#e11d48';
+            ctx.fillRect(-16, -92, 32, 7);
+            ctx.fillRect(6, -90, 7, 22);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-20, -123, 40, 4);
+            ctx.fillRect(-12, -143, 24, 20);
+            ctx.fillStyle = '#e11d48';
+            ctx.fillRect(-12, -127, 24, 4);
+
+            ctx.strokeStyle = '#5c3a21';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(-20, -74);
+            ctx.lineTo(-44, -88 + Math.sin(time * 0.08) * 6);
+            ctx.stroke();
+
+            const waveY = -95 + Math.sin(time * 0.12) * 14;
+            ctx.beginPath();
+            ctx.moveTo(20, -74);
+            ctx.lineTo(46, waveY);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawTreeScene(time) {
+            drawSkyAndHills(time, 0.73, true);
+
+            const cx = width * 0.45;
+            const baseY = height * 0.78;
+            const treeHeight = Math.min(height * 0.57, 440);
+
+            rotationAngle += 0.013;
+
+            if (growthProgress > 0.05) {
+                drawSingleGift(cx - 78, baseY + 4, 34, 30, '#e63946', '#b5172c', '#ffd166');
+                drawSingleGift(cx + 42, baseY + 3, 36, 32, '#2a9d8f', '#1d6f65', '#ffbe0b');
+                drawSingleGift(cx - 48, baseY + 11, 30, 24, '#f4a261', '#e07a2b', '#ffffff');
+                drawSingleGift(cx - 12, baseY + 13, 38, 28, '#d62828', '#9b111e', '#ffe066');
+                drawSingleGift(cx + 22, baseY + 10, 26, 21, '#7209b7', '#480ca8', '#ffd166');
+            }
+
+            drawSnowman(time);
+
+            const renderList = [];
+            for (const p of treeParticles) {
+                if (p.h > growthProgress) continue;
+
+                const currentAngle = p.angle + rotationAngle;
+                const x3d = Math.cos(currentAngle) * p.radius;
+                const z3d = Math.sin(currentAngle) * p.radius;
+                const y2d = baseY - 12 - p.h * treeHeight;
+
+                const perspective = 520 / (520 + z3d);
+                const depthAlpha = 0.28 + 0.72 * ((z3d + 190) / 380);
+                const twinkle = 0.65 + 0.35 * Math.sin(time * p.blinkSpeed + p.blinkPhase);
+
+                renderList.push({
+                    x: cx + x3d * perspective,
+                    y: y2d,
+                    z: z3d,
+                    size: p.size * perspective,
+                    color: p.color,
+                    alpha: depthAlpha * twinkle,
+                    isOrnament: p.isOrnament
+                });
+            }
+
+            renderList.sort((a, b) => b.z - a.z);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (const pt of renderList) {
+                ctx.globalAlpha = Math.max(0, Math.min(1, pt.alpha));
+                ctx.fillStyle = pt.color;
+                ctx.shadowColor = pt.isOrnament ? pt.color : 'transparent';
+                ctx.shadowBlur = pt.isOrnament ? 10 : 0;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            if (growthProgress > 0.96) {
+                const starScale = (growthProgress - 0.96) / 0.04;
+                drawTopStar(cx, baseY - 12 - treeHeight - 10, 17 * starScale, time);
+            }
+        }
+
+        function drawTopStar(x, y, radius, time) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.sin(time * 0.025) * 0.08);
+
+            const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, radius * 2.3);
+            glow.addColorStop(0, 'rgba(255, 235, 120, 0.95)');
+            glow.addColorStop(0.5, 'rgba(255, 190, 0, 0.35)');
+            glow.addColorStop(1, 'rgba(255, 190, 0, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 2.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffe64d';
+            ctx.shadowColor = '#ffae00';
+            ctx.shadowBlur = 18;
+
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                ctx.lineTo(
+                    Math.cos(((18 + i * 72) * Math.PI) / 180) * radius,
+                    -Math.sin(((18 + i * 72) * Math.PI) / 180) * radius
+                );
+                ctx.lineTo(
+                    Math.cos(((54 + i * 72) * Math.PI) / 180) * (radius * 0.44),
+                    -Math.sin(((54 + i * 72) * Math.PI) / 180) * (radius * 0.44)
+                );
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 3. CẢNH 2: ĐƯỜNG PHỐ & KIẾN TRÚC NHÀ 3D KHỐI NỔI
+        // ==========================================
+
+        function projectStreet3D(relZ, lane = 0) {
+            const fov = 360;
+            const zClamped = Math.max(40, relZ);
+            const scale = fov / zClamped;
+            const horizonY = height * 0.47;
+            const cameraHeight = height * 0.45;
+            const streetHalfWidth = Math.min(width * 0.35, 250);
+
+            const screenX = width * 0.5 + lane * streetHalfWidth * scale;
+            const screenY = horizonY + cameraHeight * scale;
+            return { x: screenX, y: screenY, scale };
+        }
+
+        function drawCitySkyline(horizonY) {
+            ctx.save();
+            ctx.fillStyle = '#0f2942';
+            ctx.beginPath();
+            ctx.moveTo(0, horizonY);
+            for (let x = 0; x <= width; x += 40) {
+                const mh = 35 + Math.sin(x * 0.005) * 20 + Math.cos(x * 0.012) * 12;
+                ctx.lineTo(x, horizonY - mh);
+            }
+            ctx.lineTo(width, horizonY);
+            ctx.closePath();
+            ctx.fill();
+
+            const buildingWidths = [55, 70, 48, 80, 62, 50, 75, 60];
+            let bx = -10;
+            let idx = 0;
+            while (bx < width + 40) {
+                const bw = buildingWidths[idx % buildingWidths.length];
+                const bh = 38 + ((idx * 17) % 36);
+                const by = horizonY - bh;
+
+                if (bx + bw < width * 0.38 || bx > width * 0.62) {
+                    ctx.fillStyle = idx % 2 === 0 ? '#0b192c' : '#11223a';
+                    ctx.fillRect(bx, by, bw, bh);
+
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 3, by);
+                    ctx.lineTo(bx + bw / 2, by - 16);
+                    ctx.lineTo(bx + bw + 3, by);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.65)';
+                    for (let wy = by + 8; wy < horizonY - 10; wy += 12) {
+                        for (let wx = bx + 10; wx < bx + bw - 10; wx += 14) {
+                            if ((wx + wy + idx) % 3 !== 0) {
+                                ctx.fillRect(wx, wy, 6, 7);
+                            }
+                        }
+                    }
+                }
+                bx += bw - 4;
+                idx++;
+            }
+            ctx.restore();
+        }
+
+        function drawChristmasStreet3D(cameraZ, time) {
+            drawSkyAndHills(time, 0.47, false);
+
+            const horizonY = height * 0.47;
+            const nearZ = 75;
+            const farZ = 1650;
+
+            drawCitySkyline(horizonY);
+
+            const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+            groundGrad.addColorStop(0, '#94a3b8');
+            groundGrad.addColorStop(0.4, '#cbd5e1');
+            groundGrad.addColorStop(1, '#e2e8f0');
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, horizonY, width, height - horizonY);
+
+            const swNearL = projectStreet3D(nearZ, -1.85);
+            const swNearR = projectStreet3D(nearZ, 1.85);
+            const swFarL = projectStreet3D(farZ, -1.85);
+            const swFarR = projectStreet3D(farZ, 1.85);
+
+            const sidewalkGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+            sidewalkGrad.addColorStop(0, '#cbd5e1');
+            sidewalkGrad.addColorStop(0.5, '#f1f5f9');
+            sidewalkGrad.addColorStop(1, '#ffffff');
+            ctx.fillStyle = sidewalkGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(swFarL.x, swFarL.y);
+            ctx.lineTo(swFarR.x, swFarR.y);
+            ctx.lineTo(swNearR.x, height);
+            ctx.lineTo(swNearL.x, height);
+            ctx.closePath();
+            ctx.fill();
+
+            const rdNearL = projectStreet3D(nearZ, -1.02);
+            const rdNearR = projectStreet3D(nearZ, 1.02);
+            const rdFarL = projectStreet3D(farZ, -1.02);
+            const rdFarR = projectStreet3D(farZ, 1.02);
+
+            const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+            roadGrad.addColorStop(0, '#1e293b');
+            roadGrad.addColorStop(0.45, '#2b394e');
+            roadGrad.addColorStop(1, '#3b4c63');
+            ctx.fillStyle = roadGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(rdFarL.x, rdFarL.y);
+            ctx.lineTo(rdFarR.x, rdFarR.y);
+            ctx.lineTo(rdNearR.x, height);
+            ctx.lineTo(rdNearL.x, height);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(rdFarL.x, rdFarL.y);
+            ctx.lineTo(rdNearL.x, height);
+            ctx.moveTo(rdFarR.x, rdFarR.y);
+            ctx.lineTo(rdNearR.x, height);
+            ctx.stroke();
+
+            const rowSpacing = 65;
+            const firstRow = Math.floor(cameraZ / rowSpacing) * rowSpacing;
+            for (let wz = firstRow; wz < cameraZ + farZ; wz += rowSpacing) {
+                const relZ = wz - cameraZ;
+                if (relZ < nearZ) continue;
+                const pL = projectStreet3D(relZ, -1.0);
+                const pR = projectStreet3D(relZ, 1.0);
+                const rowIdx = Math.floor(wz / rowSpacing);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.lineWidth = Math.max(1, 2 * pL.scale);
+                ctx.beginPath();
+                ctx.moveTo(pL.x, pL.y);
+                ctx.lineTo(pR.x, pR.y);
+                ctx.stroke();
+
+                const stoneCount = 7;
+                for (let s = 1; s < stoneCount; s++) {
+                    const offset = (rowIdx % 2 === 0 ? 0.06 : -0.06);
+                    const lanePos = -1 + (2 * s) / stoneCount + offset;
+                    const sp = projectStreet3D(relZ, lanePos);
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+                    ctx.beginPath();
+                    ctx.ellipse(sp.x, sp.y + 4 * sp.scale, 14 * sp.scale, 4 * sp.scale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            const plazaPt = projectStreet3D(Math.max(250, STREET_LENGTH + 260 - cameraZ), 0);
+            if (plazaPt.scale > 0.14) {
+                ctx.save();
+                ctx.translate(plazaPt.x, plazaPt.y);
+                ctx.scale(plazaPt.scale * 1.5, plazaPt.scale * 1.5);
+                ctx.fillStyle = '#0f5132';
+                ctx.beginPath();
+                ctx.moveTo(0, -145);
+                ctx.lineTo(-50, -15);
+                ctx.lineTo(50, -15);
+                ctx.closePath();
+                ctx.fill();
+
+                const lightColors = ['#ffd166', '#ef476f', '#06d6a0', '#ffffff'];
+                for (let i = 0; i < 20; i++) {
+                    const lx = Math.sin(i * 2.1 + time * 0.05) * (36 * (i / 20));
+                    const ly = -135 + i * 6;
+                    ctx.fillStyle = lightColors[i % lightColors.length];
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            const lampSpacing = 290;
+            const firstLamp = Math.floor(cameraZ / lampSpacing) * lampSpacing;
+            for (let wz = firstLamp + lampSpacing; wz < cameraZ + farZ; wz += lampSpacing) {
+                const relZ = wz - cameraZ;
+                if (relZ < nearZ) continue;
+
+                const leftLamp = projectStreet3D(relZ, -1.12);
+                const rightLamp = projectStreet3D(relZ, 1.12);
+                const s = leftLamp.scale;
+
+                const archTopY = leftLamp.y - 130 * s;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 230, 150, 0.5)';
+                ctx.lineWidth = Math.max(1, 2 * s);
+                ctx.beginPath();
+                ctx.moveTo(leftLamp.x, archTopY);
+                ctx.quadraticCurveTo(width * 0.5, archTopY + 34 * s, rightLamp.x, archTopY);
+                ctx.stroke();
+
+                const bulbColors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#ff924c'];
+                const bulbCount = 9;
+                for (let b = 1; b < bulbCount; b++) {
+                    const t = b / bulbCount;
+                    const bx = leftLamp.x + (rightLamp.x - leftLamp.x) * t;
+                    const by = archTopY + Math.sin(t * Math.PI) * 17 * s;
+                    const pulse = 0.7 + 0.3 * Math.sin(time * 0.15 + b + wz);
+                    ctx.fillStyle = bulbColors[(b + Math.floor(wz / 100)) % bulbColors.length];
+                    ctx.globalAlpha = pulse;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, Math.max(1.5, 4.2 * s), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                [-1.12, 1.12].forEach(side => {
+                    const lp = projectStreet3D(relZ, side);
+                    ctx.save();
+                    ctx.translate(lp.x, lp.y);
+                    ctx.scale(lp.scale, lp.scale);
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(-3.5, -130, 7, 130);
+
+                    ctx.strokeStyle = '#15803d';
+                    ctx.lineWidth = 4.5;
+                    ctx.beginPath();
+                    ctx.arc(0, -88, 9, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    const glow = ctx.createRadialGradient(0, -138, 2, 0, -138, 42);
+                    glow.addColorStop(0, 'rgba(255, 243, 176, 0.95)');
+                    glow.addColorStop(0.5, 'rgba(255, 190, 11, 0.35)');
+                    glow.addColorStop(1, 'rgba(255, 190, 11, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(0, -138, 42, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.roundRect(-8, -148, 16, 20, 3);
+                    ctx.fill();
+
+                    ctx.restore();
+                });
+            }
+        }
+
+        function drawChristmasShop3D(shop, cameraZ, time) {
+            const nearRelZ = shop.worldZ - cameraZ;
+            const farRelZ = nearRelZ + 220;
+            if (nearRelZ < 55 || nearRelZ > 1550) return;
+
+            const innerLane = shop.side * 1.25;
+            const outerLane = shop.side * 2.15;
+
+            const pNearIn = projectStreet3D(nearRelZ, innerLane);
+            const pNearOut = projectStreet3D(nearRelZ, outerLane);
+            const pFarIn = projectStreet3D(farRelZ, innerLane);
+
+            const wallHNear = 175 * pNearIn.scale;
+            const wallHFar = 175 * pFarIn.scale;
+            const roofPeakNear = 68 * pNearIn.scale;
+            const roofPeakFar = 68 * pFarIn.scale;
+
+            ctx.save();
+
+            const floorGlow = ctx.createRadialGradient(
+                (pNearIn.x + pFarIn.x) * 0.5,
+                (pNearIn.y + pFarIn.y) * 0.5,
+                5,
+                (pNearIn.x + pFarIn.x) * 0.5,
+                (pNearIn.y + pFarIn.y) * 0.5,
+                110 * pNearIn.scale
+            );
+            floorGlow.addColorStop(0, 'rgba(253, 230, 138, 0.45)');
+            floorGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
+            ctx.fillStyle = floorGlow;
+            ctx.beginPath();
+            ctx.ellipse(
+                (pNearIn.x + pFarIn.x) * 0.5,
+                (pNearIn.y + pFarIn.y) * 0.5,
+                110 * pNearIn.scale,
+                35 * pNearIn.scale,
+                0,
+                0,
+                Math.PI * 2
+            );
+            ctx.fill();
+
+            ctx.fillStyle = shop.sideColor;
+            ctx.beginPath();
+            ctx.moveTo(pNearIn.x, pNearIn.y);
+            ctx.lineTo(pNearOut.x, pNearOut.y);
+            ctx.lineTo(pNearOut.x, pNearOut.y - wallHNear);
+            ctx.lineTo(pNearIn.x, pNearIn.y - wallHNear);
+            ctx.closePath();
+            ctx.fill();
+
+            const gableMidX = (pNearIn.x + pNearOut.x) * 0.5;
+            const gableTopY = pNearIn.y - wallHNear - roofPeakNear;
+            ctx.fillStyle = shop.roofSide;
+            ctx.beginPath();
+            ctx.moveTo(pNearIn.x, pNearIn.y - wallHNear);
+            ctx.lineTo(gableMidX, gableTopY);
+            ctx.lineTo(pNearOut.x, pNearOut.y - wallHNear);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = shop.windowGlow;
+            ctx.beginPath();
+            ctx.arc(gableMidX, pNearIn.y - wallHNear - roofPeakNear * 0.38, 12 * pNearIn.scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = Math.max(1, 2 * pNearIn.scale);
+            ctx.stroke();
+
+            const chimX = gableMidX + (shop.side * 16 * pNearIn.scale);
+            const chimY = gableTopY + 12 * pNearIn.scale;
+            ctx.fillStyle = '#7f1d1d';
+            ctx.fillRect(chimX - 7 * pNearIn.scale, chimY - 22 * pNearIn.scale, 14 * pNearIn.scale, 22 * pNearIn.scale);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(chimX - 8 * pNearIn.scale, chimY - 24 * pNearIn.scale, 16 * pNearIn.scale, 4 * pNearIn.scale);
+
+            for (let k = 0; k < 3; k++) {
+                const puffPhase = ((time * 0.02 + k * 0.33) % 1);
+                const px = chimX + Math.sin(time * 0.04 + k) * 8 * pNearIn.scale;
+                const py = chimY - (26 + puffPhase * 32) * pNearIn.scale;
+                ctx.fillStyle = `rgba(255, 255, 255, ${(1 - puffPhase) * 0.4})`;
+                ctx.beginPath();
+                ctx.arc(px, py, (5 + puffPhase * 7) * pNearIn.scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.fillStyle = shop.frontColor;
+            ctx.beginPath();
+            ctx.moveTo(pNearIn.x, pNearIn.y);
+            ctx.lineTo(pFarIn.x, pFarIn.y);
+            ctx.lineTo(pFarIn.x, pFarIn.y - wallHFar);
+            ctx.lineTo(pNearIn.x, pNearIn.y - wallHNear);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = Math.max(1.5, 3 * pNearIn.scale);
+            ctx.stroke();
+
+            const farPeakX = pFarIn.x + (gableMidX - pNearIn.x) * (pFarIn.scale / pNearIn.scale);
+            const farPeakY = pFarIn.y - wallHFar - roofPeakFar;
+
+            ctx.fillStyle = shop.roofFront;
+            ctx.beginPath();
+            ctx.moveTo(pNearIn.x, pNearIn.y - wallHNear);
+            ctx.lineTo(gableMidX, gableTopY);
+            ctx.lineTo(farPeakX, farPeakY);
+            ctx.lineTo(pFarIn.x, pFarIn.y - wallHFar);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(pNearIn.x, pNearIn.y - wallHNear);
+            ctx.lineTo(gableMidX, gableTopY);
+            ctx.lineTo(farPeakX, farPeakY);
+            ctx.lineTo(pFarIn.x, pFarIn.y - wallHFar);
+            ctx.lineTo(pFarIn.x, pFarIn.y - wallHFar + 8 * pFarIn.scale);
+            ctx.lineTo(pNearIn.x, pNearIn.y - wallHNear + 10 * pNearIn.scale);
+            ctx.closePath();
+            ctx.fill();
+
+            const lerpPt = (t, hRatio) => {
+                const x = pNearIn.x + (pFarIn.x - pNearIn.x) * t;
+                const baseY = pNearIn.y + (pFarIn.y - pNearIn.y) * t;
+                const h = wallHNear + (wallHFar - wallHNear) * t;
+                return { x, y: baseY - h * hRatio };
+            };
+
+            const wBL = lerpPt(0.14, 0.12);
+            const wBR = lerpPt(0.86, 0.12);
+            const wTR = lerpPt(0.86, 0.54);
+            const wTL = lerpPt(0.14, 0.54);
+
+            const winGrad = ctx.createLinearGradient(wBL.x, wTL.y, wBR.x, wBR.y);
+            winGrad.addColorStop(0, '#fffbeb');
+            winGrad.addColorStop(1, shop.windowGlow);
+            ctx.fillStyle = winGrad;
+            ctx.beginPath();
+            ctx.moveTo(wBL.x, wBL.y);
+            ctx.lineTo(wBR.x, wBR.y);
+            ctx.lineTo(wTR.x, wTR.y);
+            ctx.lineTo(wTL.x, wTL.y);
+            ctx.closePath();
+            ctx.fill();
+
+            const winCenter = lerpPt(0.5, 0.28);
+            const midScale = (pNearIn.scale + pFarIn.scale) * 0.5;
+            ctx.save();
+            ctx.translate(winCenter.x, winCenter.y);
+            ctx.scale(midScale, midScale);
+            if (shop.displayType === 'cake') {
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(-18, 4, 36, 14);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-13, -8, 26, 12);
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(0, -12, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (shop.displayType === 'teddy') {
+                ctx.fillStyle = '#b45309';
+                ctx.beginPath();
+                ctx.arc(0, 8, 13, 0, Math.PI * 2);
+                ctx.arc(0, -8, 10, 0, Math.PI * 2);
+                ctx.arc(-8, -15, 4, 0, Math.PI * 2);
+                ctx.arc(8, -15, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (shop.displayType === 'candy') {
+                ctx.fillStyle = '#e11d48';
+                ctx.beginPath();
+                ctx.arc(-12, 0, 10, 0, Math.PI * 2);
+                ctx.arc(12, 0, 10, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.moveTo(0, -18);
+                ctx.lineTo(-16, 16);
+                ctx.lineTo(16, 16);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = Math.max(1.2, 2.5 * midScale);
+            ctx.beginPath();
+            ctx.moveTo(wBL.x, wBL.y);
+            ctx.lineTo(wBR.x, wBR.y);
+            ctx.lineTo(wTR.x, wTR.y);
+            ctx.lineTo(wTL.x, wTL.y);
+            ctx.closePath();
+            ctx.stroke();
+
+            const wMidB = lerpPt(0.5, 0.12);
+            const wMidT = lerpPt(0.5, 0.54);
+            ctx.beginPath();
+            ctx.moveTo(wMidB.x, wMidB.y);
+            ctx.lineTo(wMidT.x, wMidT.y);
+            ctx.stroke();
+
+            [0.28, 0.72].forEach(posT => {
+                const uBL = lerpPt(posT - 0.1, 0.68);
+                const uBR = lerpPt(posT + 0.1, 0.68);
+                const uTR = lerpPt(posT + 0.1, 0.88);
+                const uTL = lerpPt(posT - 0.1, 0.88);
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.moveTo(uBL.x, uBL.y);
+                ctx.lineTo(uBR.x, uBR.y);
+                ctx.lineTo(uTR.x, uTR.y);
+                ctx.lineTo(uTL.x, uTL.y);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#fef3c7';
+                ctx.stroke();
+            });
+
+            const awningStripes = 7;
+            for (let i = 0; i < awningStripes; i++) {
+                const t0 = 0.08 + (0.84 * i) / awningStripes;
+                const t1 = 0.08 + (0.84 * (i + 1)) / awningStripes;
+                const aTopL = lerpPt(t0, 0.58);
+                const aTopR = lerpPt(t1, 0.58);
+                const overhang = -shop.side * 16 * midScale;
+
+                ctx.fillStyle = i % 2 === 0 ? shop.awning1 : shop.awning2;
+                ctx.beginPath();
+                ctx.moveTo(aTopL.x, aTopL.y);
+                ctx.lineTo(aTopR.x, aTopR.y);
+                ctx.lineTo(aTopR.x + overhang, aTopR.y + 12 * midScale);
+                ctx.lineTo(aTopL.x + overhang, aTopL.y + 12 * midScale);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            const signPos = lerpPt(0.5, 0.94);
+            ctx.save();
+            ctx.translate(signPos.x, signPos.y);
+            ctx.scale(midScale, midScale);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.beginPath();
+            ctx.roundRect(-62, -13, 124, 24, 5);
+            ctx.fill();
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffd166';
+            ctx.font = 'bold 11px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(shop.name, 0, 3);
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function drawStreetTreasureChest(chestWorldZ, cameraZ, openAmt) {
+            const relZ = chestWorldZ - cameraZ;
+            if (relZ < 60 || relZ > 1550) return;
+
+            const pt = projectStreet3D(relZ, 0);
+            const s = pt.scale * 1.85;
+
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.scale(s, s);
+
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 72, 20, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            if (openAmt > 0.05) {
+                const glow = ctx.createRadialGradient(0, -28, 4, 0, -32, 110 * openAmt);
+                glow.addColorStop(0, `rgba(255, 245, 160, ${0.95 * openAmt})`);
+                glow.addColorStop(0.5, `rgba(255, 185, 40, ${0.45 * openAmt})`);
+                glow.addColorStop(1, 'rgba(255, 185, 40, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(0, -32, 110 * openAmt, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const w = 92;
+            const h = 48;
+
+            const woodGrad = ctx.createLinearGradient(-w / 2, -h, w / 2, 0);
+            woodGrad.addColorStop(0, '#9b2226');
+            woodGrad.addColorStop(0.5, '#6a040f');
+            woodGrad.addColorStop(1, '#370617');
+            ctx.fillStyle = woodGrad;
+            ctx.beginPath();
+            ctx.roundRect(-w / 2, -h, w, h, 6);
+            ctx.fill();
+
+            if (openAmt > 0.05) {
+                ctx.fillStyle = '#ffd166';
+                ctx.beginPath();
+                ctx.ellipse(0, -h, w * 0.46, 11 * openAmt, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 3.5;
+            ctx.strokeRect(-w / 2 + 2, -h + 2, w - 4, h - 4);
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.25, -h);
+            ctx.lineTo(-w * 0.25, 0);
+            ctx.moveTo(w * 0.25, -h);
+            ctx.lineTo(w * 0.25, 0);
+            ctx.stroke();
+
+            const lockGrad = ctx.createRadialGradient(-2, -h * 0.55, 1, 0, -h * 0.52, 10);
+            lockGrad.addColorStop(0, '#fff3b0');
+            lockGrad.addColorStop(1, '#e09f3e');
+            ctx.fillStyle = lockGrad;
+            ctx.beginPath();
+            ctx.roundRect(-9, -h * 0.68, 18, 18, 4);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(0, -h);
+            const lidLift = openAmt * 24;
+            const lidCurveH = Math.max(6, 22 * (1 - openAmt * 0.65));
+
+            const lidGrad = ctx.createLinearGradient(0, -lidLift - lidCurveH, 0, -lidLift);
+            lidGrad.addColorStop(0, '#d00000');
+            lidGrad.addColorStop(1, '#6a040f');
+            ctx.fillStyle = lidGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-w / 2 - 2, -lidLift);
+            ctx.quadraticCurveTo(0, -lidLift - lidCurveH * 1.6, w / 2 + 2, -lidLift);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function drawStreetGirl3D(relZ, lane, tiltAngle, isWalking, iconState, time) {
+            const pt = projectStreet3D(relZ, lane);
+            const s = pt.scale * 1.45;
+            const walkCycle = isWalking ? time * 0.28 : 0;
+            const stepBounce = isWalking ? Math.abs(Math.sin(walkCycle)) * 6 : Math.sin(time * 0.08) * 2;
+
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.scale(s, s);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, 24, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.translate(0, -stepBounce);
+            ctx.rotate(tiltAngle);
+
+            const leftLegY = isWalking ? Math.sin(walkCycle) * 7 : 0;
+            const rightLegY = isWalking ? -Math.sin(walkCycle) * 7 : 0;
+
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(-11, -24 + leftLegY, 7, 16, 3);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.roundRect(-12, -10 + leftLegY, 9, 9, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(4, -24 + rightLegY, 7, 16, 3);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.roundRect(3, -10 + rightLegY, 9, 9, 4);
+            ctx.fill();
+
+            const coatGrad = ctx.createRadialGradient(-6, -42, 4, 0, -38, 28);
+            coatGrad.addColorStop(0, '#ff4d6d');
+            coatGrad.addColorStop(0.6, '#d90429');
+            coatGrad.addColorStop(1, '#800f2f');
+            ctx.fillStyle = coatGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-20, -20);
+            ctx.quadraticCurveTo(-15, -52, 0, -54);
+            ctx.quadraticCurveTo(15, -52, 20, -20);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(-21, -23, 42, 6, 3);
+            ctx.fill();
+
+            const leftArmSwing = isWalking ? -Math.sin(walkCycle) * 6 : 0;
+            const rightArmSwing = isWalking ? Math.sin(walkCycle) * 6 : 0;
+
+            ctx.fillStyle = '#d90429';
+            ctx.beginPath();
+            ctx.ellipse(-18, -40 + leftArmSwing, 5, 11, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(18, -40 + rightArmSwing, 5, 11, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-20, -30 + leftArmSwing, 4.5, 0, Math.PI * 2);
+            ctx.arc(20, -30 + rightArmSwing, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const scarfWave = Math.sin(time * 0.22) * 5;
+            ctx.fillStyle = '#fff3b0';
+            ctx.beginPath();
+            ctx.roundRect(-12, -56, 24, 7, 3.5);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(2, -52);
+            ctx.quadraticCurveTo(10 + scarfWave, -40, 6 + scarfWave * 1.4, -26);
+            ctx.lineTo(13 + scarfWave * 1.4, -26);
+            ctx.quadraticCurveTo(16 + scarfWave, -40, 8, -52);
+            ctx.closePath();
+            ctx.fill();
+
+            const hairSwing = isWalking ? Math.sin(walkCycle) * 4 : 0;
+            const hairGrad = ctx.createRadialGradient(-4, -72, 3, 0, -68, 18);
+            hairGrad.addColorStop(0, '#7f4f24');
+            hairGrad.addColorStop(1, '#3d2511');
+            ctx.fillStyle = hairGrad;
+
+            ctx.beginPath();
+            ctx.arc(0, -68, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(-15 + hairSwing * 0.4, -58, 4.5, 9, 0.2, 0, Math.PI * 2);
+            ctx.ellipse(15 + hairSwing * 0.4, -58, 4.5, 9, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ff4d6d';
+            ctx.beginPath();
+            ctx.arc(-14, -64, 3, 0, Math.PI * 2);
+            ctx.arc(14, -64, 3, 0, Math.PI * 2);
+            ctx.fill();
+
+            const hatGrad = ctx.createLinearGradient(-15, -88, 15, -70);
+            hatGrad.addColorStop(0, '#ff4d6d');
+            hatGrad.addColorStop(1, '#a4133c');
+            ctx.fillStyle = hatGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-15, -72);
+            ctx.quadraticCurveTo(0, -96, 12 + hairSwing, -92);
+            ctx.quadraticCurveTo(16, -80, 15, -72);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(-16, -75, 32, 6, 3);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(13 + hairSwing, -92, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (iconState === 'searching' || iconState === 'found') {
+                const bob = Math.sin(time * 0.18) * 3;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.beginPath();
+                ctx.arc(0, -112 + bob, 13, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = 'bold 14px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = iconState === 'found' ? '#e11d48' : '#d97706';
+                ctx.fillText(iconState === 'found' ? '🎁!' : '🔍?', 0, -107 + bob);
+            }
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 4. BỨC THƯ GIÁNG SINH VIỀN TRANG TRÍ ĐẸP
+        // ==========================================
+
+        function drawWrappedText(text, x, startY, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            let y = startY;
+
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                if (metrics.width > maxWidth && n > 0) {
+                    ctx.fillText(line.trim(), x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line.trim(), x, y);
+            return y + lineHeight;
+        }
+
+        function drawChristmasLetter(progress, time) {
+            if (progress <= 0.01) return;
+
+            const boxW = Math.min(width * 0.88, 560);
+            const boxH = Math.min(height * 0.72, 430);
+            const cx = width * 0.5;
+            const cy = height * 0.48 + Math.sin(time * 0.03) * 4;
+
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            const scale = 1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(Math.max(0, scale), Math.max(0, scale));
+
+            ctx.fillStyle = `rgba(2, 8, 20, ${0.45 * progress})`;
+            ctx.fillRect(-width, -height, width * 2, height * 2);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.beginPath();
+            ctx.roundRect(-boxW / 2 + 8, -boxH / 2 + 12, boxW, boxH, 18);
+            ctx.fill();
+
+            const paperGrad = ctx.createLinearGradient(0, -boxH / 2, 0, boxH / 2);
+            paperGrad.addColorStop(0, '#fffef9');
+            paperGrad.addColorStop(0.5, '#fcf5e5');
+            paperGrad.addColorStop(1, '#f4e4c3');
+            ctx.fillStyle = paperGrad;
+            ctx.beginPath();
+            ctx.roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 18);
+            ctx.fill();
+
+            ctx.strokeStyle = '#b11226';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.roundRect(-boxW / 2 + 10, -boxH / 2 + 10, boxW - 20, boxH - 20, 13);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#d4a017';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 6]);
+            ctx.beginPath();
+            ctx.roundRect(-boxW / 2 + 18, -boxH / 2 + 18, boxW - 36, boxH - 36, 9);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const corners = [
+                [-boxW / 2 + 20, -boxH / 2 + 20, 1, 1],
+                [boxW / 2 - 20, -boxH / 2 + 20, -1, 1],
+                [-boxW / 2 + 20, boxH / 2 - 20, 1, -1],
+                [boxW / 2 - 20, boxH / 2 - 20, -1, -1]
+            ];
+
+            corners.forEach(([gx, gy, sx, sy]) => {
+                ctx.save();
+                ctx.translate(gx, gy);
+                ctx.scale(sx, sy);
+
+                ctx.fillStyle = '#1b4332';
+                ctx.beginPath();
+                ctx.ellipse(16, 4, 15, 5.5, 0.15, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#2d6a4f';
+                ctx.beginPath();
+                ctx.ellipse(4, 16, 15, 5.5, 1.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.ellipse(13, 13, 14, 5, 0.78, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#e63946';
+                ctx.beginPath();
+                ctx.arc(8, 8, 4.5, 0, Math.PI * 2);
+                ctx.arc(15, 7, 3.8, 0, Math.PI * 2);
+                ctx.arc(7, 15, 3.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            });
+
+            const titleSize = Math.max(19, Math.min(26, boxW * 0.048));
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#b11226';
+            ctx.font = `bold ${titleSize}px Georgia, serif`;
+            ctx.fillText('🎄 MERRY CHRISTMAS 🎄', 0, -boxH / 2 + 56);
+
+            ctx.strokeStyle = '#d4a017';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-boxW * 0.25, -boxH / 2 + 70);
+            ctx.lineTo(boxW * 0.25, -boxH / 2 + 70);
+            ctx.stroke();
+
+            const fontSize = Math.max(14, Math.min(16.5, boxW * 0.031));
+            const lineH = fontSize * 1.55;
+            const textMaxW = boxW - 76;
+            let currentY = -boxH / 2 + 102;
+
+            const paragraphs = [
+                'Gửi đến bạn lời chúc Giáng Sinh ấm áp và ngọt ngào nhất!',
+                '✨ Chúc bạn luôn dồi dào sức khỏe, bình an và giữ mãi nụ cười rạng rỡ trên môi.',
+                '🎁 Mong mọi dự định, ước mơ của bạn đều tỏa sáng và sớm trở thành hiện thực.',
+                '❄️ Chúc bạn cùng gia đình có một mùa đông an lành, hạnh phúc và ngập tràn yêu thương!'
+            ];
+
+            ctx.fillStyle = '#3b2414';
+            ctx.font = `${fontSize}px "Segoe UI", sans-serif`;
+            for (const para of paragraphs) {
+                currentY = drawWrappedText(para, 0, currentY, textMaxW, lineH) + 6;
+            }
+
+            const sealY = boxH / 2 - 44;
+            ctx.fillStyle = '#b11226';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(0, sealY, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = '#ffd166';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, sealY, 15, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffd166';
+            ctx.font = 'bold 14px serif';
+            ctx.fillText('★', 0, sealY + 5);
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 5. TUYẾT RƠI & BƯỚM PHÁT SÁNG
+        // ==========================================
+
+        function drawSnowAndButterflies(time) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            for (const f of snowflakes) {
+                f.y += f.speedY;
+                f.x += f.speedX + Math.sin(time * 0.02 + f.sway) * 0.4;
+
+                if (f.y > height) {
+                    f.y = -5;
+                    f.x = Math.random() * width;
+                }
+                if (f.x > width) f.x = 0;
+                if (f.x < 0) f.x = width;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (const b of butterflies) {
+                b.x += b.vx + Math.sin(time * 0.02 + b.wingPhase) * 0.4;
+                b.y += b.vy + Math.cos(time * 0.015 + b.wingPhase) * 0.3;
+
+                if (b.x < 40 || b.x > width - 40) b.vx *= -1;
+                if (b.y < 40 || b.y > height * 0.6) b.vy *= -1;
+
+                const wingSpread = 0.4 + 0.6 * Math.abs(Math.sin(time * 0.12 + b.wingPhase));
+
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.strokeStyle = b.color;
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 10;
+                ctx.lineWidth = 1.3;
+
+                [-1, 1].forEach(side => {
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        side * b.size * 0.5 * wingSpread,
+                        -b.size * 0.25,
+                        b.size * 0.6 * wingSpread,
+                        b.size * 0.4,
+                        side * -0.4,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        side * b.size * 0.4 * wingSpread,
+                        b.size * 0.3,
+                        b.size * 0.45 * wingSpread,
+                        b.size * 0.3,
+                        side * 0.4,
+                        0,
+                        Math.PI * 2
+                    );
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+        }
+
+        // ==========================================
+        // 6. VÒNG LẶP CHUYỂN ĐỘNG CHÍNH (60 FPS)
+        // ==========================================
+
+        let frame = 0;
+        function animate() {
+            frame++;
+
+            if (sceneStage === 'tree_grow') {
+                growthProgress = Math.min(1, growthProgress + 0.007);
+                drawTreeScene(frame);
+                if (growthProgress >= 1) {
+                    sceneStage = 'tree_done';
+                    stageTimer = 0;
+                }
+            } else if (sceneStage === 'tree_done') {
+                stageTimer++;
+                drawTreeScene(frame);
+                if (stageTimer > 12) {
+                    sceneStage = 'transition';
+                }
+            } else if (sceneStage === 'transition') {
+                transitionAlpha = Math.min(1, transitionAlpha + 0.12);
+                drawTreeScene(frame);
+
+                ctx.save();
+                ctx.globalAlpha = transitionAlpha;
+                drawChristmasStreet3D(0, frame);
+                drawStreetGirl3D(240, 0, 0, true, '', frame);
+                ctx.restore();
+
+                if (transitionAlpha >= 1) {
+                    sceneStage = 'street_walk';
+                }
+            } else {
+                const playerRelZ = 240;
+                const cameraZ = playerWorldZ - playerRelZ;
+                let isWalking = false;
+                let tiltAngle = 0;
+
+                if (sceneStage === 'street_walk') {
+                    isWalking = true;
+                    searchIconState = '';
+                    targetLane = 0;
+
+                    for (const shop of christmasShops) {
+                        const dist = shop.worldZ - playerWorldZ;
+                        if (dist > -40 && dist < 240) {
+                            targetLane = shop.side * 0.78;
+                            searchIconState = 'searching';
+                        }
+                    }
+
+                    if (playerWorldZ > STREET_LENGTH - 240) {
+                        targetLane = 0;
+                        searchIconState = 'found';
+                    }
+
+                    playerWorldZ += 7.6;
+
+                    const laneDiff = targetLane - playerLane;
+                    playerLane += laneDiff * 0.11;
+                    tiltAngle = laneDiff * 0.22;
+
+                    if (playerWorldZ >= STREET_LENGTH) {
+                        playerWorldZ = STREET_LENGTH;
+                        sceneStage = 'chest_open';
+                    }
+                } else if (sceneStage === 'chest_open') {
+                    searchIconState = 'found';
+                    chestOpenAmt = Math.min(1, chestOpenAmt + 0.045);
+                    if (chestOpenAmt >= 1) {
+                        sceneStage = 'letter_show';
+                    }
+                } else if (sceneStage === 'letter_show') {
+                    letterProgress = Math.min(1, letterProgress + 0.045);
+                }
+
+                drawChristmasStreet3D(cameraZ, frame);
+
+                const chestWorldZ = STREET_LENGTH + 160;
+                const renderItems = [
+                    {
+                        relZ: chestWorldZ - cameraZ,
+                        draw: () => drawStreetTreasureChest(chestWorldZ, cameraZ, chestOpenAmt)
+                    },
+                    {
+                        relZ: playerRelZ,
+                        draw: () => drawStreetGirl3D(playerRelZ, playerLane, tiltAngle, isWalking, searchIconState, frame)
+                    },
+                    ...christmasShops.map(shop => ({
+                        relZ: shop.worldZ - cameraZ + 110,
+                        draw: () => drawChristmasShop3D(shop, cameraZ, frame)
+                    }))
+                ];
+
+                renderItems.sort((a, b) => b.relZ - a.relZ);
+                renderItems.forEach(item => item.draw());
+
+                if (sceneStage === 'letter_show') {
+                    drawChristmasLetter(letterProgress, frame);
+                }
+            }
+
+            drawSnowAndButterflies(frame);
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // ==========================================
+        // 7. NHẠC HỘP CHUÔNG GIÁNG SINH (WEB AUDIO API)
+        // ==========================================
+
+        let isPlaying = false;
+        let audioCtx = null;
+        let noteTimer = null;
+
+        const melody = [
+            [659.25, 250], [659.25, 250], [659.25, 500],
+            [659.25, 250], [659.25, 250], [659.25, 500],
+            [659.25, 250], [783.99, 250], [523.25, 350], [587.33, 150], [659.25, 800],
+            [698.46, 250], [698.46, 250], [698.46, 350], [698.46, 150],
+            [698.46, 250], [659.25, 250], [659.25, 250], [659.25, 250],
+            [659.25, 250], [587.33, 250], [587.33, 250], [659.25, 250], [587.33, 500], [783.99, 500]
+        ];
+
+        function playMelody(index = 0) {
+            if (!isPlaying) return;
+            const [freq, duration] = melody[index];
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration / 1000);
+
+            noteTimer = setTimeout(() => {
+                playMelody((index + 1) % melody.length);
+            }, duration + 40);
+        }
+
+        const musicBtn = document.getElementById('musicBtn');
+        musicBtn.addEventListener('click', () => {
+            if (!isPlaying) {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                isPlaying = true;
+                musicBtn.textContent = '🔇 Tắt nhạc';
+                playMelody(0);
+            } else {
+                isPlaying = false;
+                clearTimeout(noteTimer);
+                musicBtn.textContent = '🎵 Bật nhạc Noel';
+            }
+        });
+    </script>
+</body>
+
+</html>
